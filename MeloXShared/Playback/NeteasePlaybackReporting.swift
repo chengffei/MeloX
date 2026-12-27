@@ -1,5 +1,7 @@
 import Foundation
 
+// 个人版：Mac 端不向网易云上报听歌记录，降低账号风控风险。
+#if !os(macOS)
 extension NeteaseAPI {
     func recordRecentPlayback(songID: Int, sourceID: Int) async throws {
         let logs = try playbackLog("startplay", [
@@ -35,3 +37,4 @@ extension NeteaseAPI {
         return String(decoding: data, as: UTF8.self)
     }
 }
+#endif

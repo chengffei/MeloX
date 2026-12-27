@@ -966,16 +966,9 @@ final class NeteaseAPI {
     }
 
     func setPlaylistSubscribed(id: Int, isSubscribed: Bool) async throws {
-        var data: [String: Any] = ["id": id]
-        if isSubscribed {
-            data["checkToken"] = NeteaseDirectClient.checkToken
-        }
         let path = isSubscribed ? "/api/playlist/subscribe" : "/api/playlist/unsubscribe"
-        let response: APIStatusResponse = try await client.eapi(
-            path,
-            data: data,
-            requiresCheckToken: true,
-            authenticated: true
+        let response: APIStatusResponse = try await client.weapi(
+            path, data: ["id": id], retryEmptyResponse: false
         )
         try validate(responseCode: response.code, message: response.message)
     }

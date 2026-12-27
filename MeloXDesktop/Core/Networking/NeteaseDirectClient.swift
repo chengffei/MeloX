@@ -9,25 +9,30 @@ final class NeteaseDirectClient {
     private let session: URLSession
     private let syntheticDeviceID: String
     private let syntheticWNMCID: String
+    private let syntheticNuid: String
+    private let syntheticNMTID: String
 
     init(settings: AppSettings, session: URLSession) {
         self.settings = settings
         self.session = session
-        syntheticDeviceID = Self.randomString(length: 52, characters: "0123456789ABCDEF")
+        // 个人版：设备标识首次生成后固定，不再每次启动或每个请求都换一个。
+        syntheticDeviceID = Self.persisted("neteaseDeviceID") {
+            Self.randomString(length: 52, characters: "0123456789ABCDEF")
+        }
+        syntheticNuid = Self.persisted("neteaseNuid") { Self.randomHex(byteCount: 32) }
+        syntheticNMTID = Self.persisted("neteaseNMTID") { Self.randomHex(byteCount: 16) }
         syntheticWNMCID = "\(Self.randomString(length: 6, characters: "abcdefghijklmnopqrstuvwxyz")).\(Self.timestampMilliseconds).01.0"
     }
 
     func eapi<Response: Decodable>(
         _ uri: String,
         data: [String: Any] = [:],
-        requiresCheckToken: Bool = false,
         authenticated: Bool = false,
         domain: String = "https://interface.music.163.com",
         cookieOS: String? = nil
     ) async throws -> Response {
         var requestData = data
         let header = eapiHeader(
-            requiresCheckToken: requiresCheckToken,
             authenticated: authenticated,
             cookieOS: cookieOS
         )
@@ -276,12 +281,11 @@ final class NeteaseDirectClient {
     private func processedWeapiCookieHeader(for uri: String) -> String {
         var values = cookieValues
         let profile = Self.weapiCookieProfile(for: values["os"])
-        let generatedNuid = Self.randomHex(byteCount: 32)
 
         values["__remember_me"] = "true"
         values["ntes_kaola_ad"] = "1"
-        setDefault("_ntes_nuid", value: generatedNuid, in: &values)
-        setDefault("_ntes_nnid", value: "\(generatedNuid),\(Self.timestampMilliseconds)", in: &values)
+        setDefault("_ntes_nuid", value: syntheticNuid, in: &values)
+        setDefault("_ntes_nnid", value: "\(syntheticNuid),\(Self.timestampMilliseconds)", in: &values)
         setDefault("WNMCID", value: syntheticWNMCID, in: &values)
         setDefault("WEVNSM", value: "1.0.0", in: &values)
         setDefault("osver", value: profile.osVersion, in: &values)
@@ -291,7 +295,7 @@ final class NeteaseDirectClient {
         setDefault("appver", value: profile.appVersion, in: &values)
 
         if !uri.contains("login") {
-            values["NMTID"] = Self.randomHex(byteCount: 16)
+            setDefault("NMTID", value: syntheticNMTID, in: &values)
         }
 
         return values.keys.sorted().map { key in
@@ -370,6 +374,14 @@ final class NeteaseDirectClient {
         })
     }
 
+    private static func persisted(_ key: String, make: () -> String) -> String {
+        let defaults = UserDefaults.standard
+        if let existing = defaults.string(forKey: key), !existing.isEmpty { return existing }
+        let value = make()
+        defaults.set(value, forKey: key)
+        return value
+    }
+
     private static func randomHex(byteCount: Int) -> String {
         randomString(length: byteCount * 2, characters: "0123456789abcdef")
     }
@@ -389,7 +401,6 @@ final class NeteaseDirectClient {
     }
 
     private func eapiHeader(
-        requiresCheckToken: Bool,
         authenticated: Bool,
         cookieOS: String?
     ) -> [String: String] {
@@ -425,9 +436,6 @@ final class NeteaseDirectClient {
 
         if let musicU = cookieValues["MUSIC_U"] {
             header["MUSIC_U"] = musicU
-        }
-        if requiresCheckToken {
-            header["X-antiCheatToken"] = Self.checkToken
         }
         return header
     }
@@ -566,7 +574,6 @@ final class NeteaseDirectClient {
 
     private static let weapiPublicKey = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDgtQn2JZ34ZC28NWYpAUd98iZ37BUrX/aKzmFbt7clFSs6sXqHauqKWqdtLkF2KexO40H1YTX8z2lSgBBOAxLsvaklV8k4cBFK9snQXE9/DDaFt6Rr7iVZMldczhC0JNgTz+SHXT6CBHuX3e9SdB1Ua44oncaTWz7OBGLbCiK45wIDAQAB"
 
-    static let checkToken = "9ca17ae2e6ffcda170e2e6ee8af14fbabdb988f225b3868eb2c15a879b9a83d274a790ac8ff54a97b889d5d42af0feaec3b92af58cff99c470a7eafd88f75e839a9ea7c14e909da883e83fb692a3abdb6b92adee9e"
 }
 
 private struct WeapiCookieProfile {

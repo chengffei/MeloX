@@ -279,7 +279,6 @@ final class PlayerStore {
         self.downloads = downloads
         self.persistence = persistence ?? PlaybackPersistence()
         historyRecorder = PlaybackHistoryRecorder(
-            api: api,
             settings: settings,
             onRecorded: onPlaybackRecorded
         )
@@ -1826,17 +1825,6 @@ final class PlayerStore {
 
     private func recordCurrentPlayback(completed: Bool = false) {
         publishLocalStatistics(localStatistics.finish(manuallySkipped: !completed, at: Date()))
-        guard hasRecordedCurrentStart,
-              let currentSong, currentSong.id > 0,
-              !currentSong.isPodcastProgram else {
-            return
-        }
-        historyRecorder.recordPlaybackDuration(
-            song: currentSong,
-            sourceID: historySourceID,
-            playbackTime: estimatedProgress(),
-            completed: completed
-        )
     }
 
     private func recordCurrentPlaybackStartIfNeeded() {
@@ -1845,10 +1833,7 @@ final class PlayerStore {
         hasRecordedCurrentStart = true
         if isShuffled { shuffle.remember(currentSong.cloudShuffleID) }
         guard currentSong.id > 0, !currentSong.isPodcastProgram else { return }
-        historyRecorder.recordRecentPlayback(
-            song: currentSong,
-            sourceID: historySourceID
-        )
+        historyRecorder.recordRecentPlayback(song: currentSong)
         downloads.recordPlayback(currentSong)
     }
 

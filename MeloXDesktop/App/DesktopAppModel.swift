@@ -83,9 +83,7 @@ final class DesktopAppModel {
         if library.isLoggedIn {
             async let libraryLoad: Void = library.refresh()
             async let cloudLoad: Void = refreshCloudIfEnabled()
-            async let roomLoad: Void = listenTogether
-                .accountDidChange(hasCredentials: true)
-            _ = await (libraryLoad, cloudLoad, roomLoad)
+            _ = await (libraryLoad, cloudLoad)
             await startHeartModeOnLaunchIfNeeded()
         }
         _ = await (homeLoad, notificationLoad)
@@ -102,9 +100,6 @@ final class DesktopAppModel {
         async let homeLoad: Void = home.load(force: true)
         await library.refresh(force: true)
         await refreshCloudIfEnabled(force: true)
-        await listenTogether.accountDidChange(
-            hasCredentials: library.isLoggedIn
-        )
         _ = await homeLoad
     }
 
@@ -112,11 +107,7 @@ final class DesktopAppModel {
         settings.clearAccount()
         library.clearAccountData()
         Task {
-            async let homeLoad: Void = home.load(force: true)
-            async let roomUpdate: Void = listenTogether.accountDidChange(
-                hasCredentials: false
-            )
-            _ = await (homeLoad, roomUpdate)
+            await home.load(force: true)
         }
     }
 

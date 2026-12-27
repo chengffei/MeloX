@@ -78,7 +78,7 @@ for ARCHITECTURE in "${ARCHITECTURES[@]}"; do
   fi
 
   ACTUAL_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist")"
-  if [[ "$ACTUAL_BUNDLE_ID" != "azki.moye.MeloX.desktop" ]]; then
+  if [[ "$ACTUAL_BUNDLE_ID" != "com.chengffei.MeloX.desktop" ]]; then
     echo "Incorrect MeloX Desktop Bundle ID / Bundle ID 不正确：$ACTUAL_BUNDLE_ID"
     exit 1
   fi

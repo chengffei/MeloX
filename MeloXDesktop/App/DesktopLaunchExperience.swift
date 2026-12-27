@@ -79,6 +79,8 @@ private struct DesktopLaunchExperienceModifier: ViewModifier {
               let link = NeteaseMusicLinkParser.parse(text) else {
             return
         }
+        // 个人版不使用一起听：它在房间内每秒轮询并持续发送心跳。
+        if case .listenTogether = link { return }
         detectedLink = link
     }
 
